@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import { runEventSchema, runSnapshotSchema } from '../../contracts/interaction'
+import { applyRunEvent, createRunProjection } from '../../lib/interaction/projection'
 
 test('runtime health endpoint is dynamic and non-cacheable', async ({ request }) => {
   const response = await request.get('/healthz')
@@ -60,34 +62,31 @@ test('workspace route renders only after the paired backend validates its opaque
   expect(response?.status()).toBe(200)
   expect(response?.headers()['cache-control']).toContain('no-store')
   await expect(page.locator('[data-route-class="authenticated-workspace"]')).toBeVisible()
-  await expect(page.getByText('Signed in as Paired E2E User')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'My requests' })).toHaveAttribute('href', '/en/supply/demands')
+  await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible()
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
 })
 
 test('paired unified Backend contract streams, cites, reconciles and accepts HITL', async ({
-  context,
-  page,
   request,
+  baseURL,
 }) => {
-  await context.addCookies([
-    {
-      name: 'sunmoonai_knowfeed_web_sid',
-      value: 'e2e-session',
-      domain: '127.0.0.1',
-      path: '/',
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ])
-  await page.goto('/en/dashboard')
-
-  await expect(page.getByText('A streamed FastAPI response fragment.')).toBeVisible()
-  const source = page.getByRole('link', { name: 'FastAPI authorized reference' })
-  await expect(source).toBeVisible()
-  await expect(page.getByTestId('run-status')).toHaveText('Waiting for input')
-
-  const sourceHref = await source.getAttribute('href')
-  if (!sourceHref) throw new Error('citation source href is missing')
+  const headers = { Cookie: 'sunmoonai_knowfeed_web_sid=e2e-session' }
+  const path = '/api/web/v1/runs/00000000-0000-5000-8000-000000000001'
+  const initial = await request.get(path, { headers })
+  expect(initial.ok()).toBe(true)
+  let projection = createRunProjection(runSnapshotSchema.parse(await initial.json()))
+  const stream = await request.get(path + '/events', { headers })
+  expect(stream.headers()['content-type']).toContain('text/event-stream')
+  for (const line of (await stream.text()).split('\n').filter(line => line.startsWith('data: '))) {
+    const event = runEventSchema.parse(JSON.parse(line.slice(6)))
+    projection = applyRunEvent(projection, event).projection
+  }
+  expect(projection.snapshot.status).toBe('waiting_for_input')
+  expect(projection.snapshot.summary).toContain('A streamed FastAPI response fragment.')
+  const citation = projection.citations.find(item => item.title === 'FastAPI authorized reference')
+  expect(citation).toBeDefined()
+  const sourceHref = citation!.source_href
   const anonymousSource = await request.get(sourceHref, { maxRedirects: 0 })
   expect(anonymousSource.status()).toBe(401)
   const sourceResponse = await request.get(sourceHref, {
@@ -97,8 +96,13 @@ test('paired unified Backend contract streams, cites, reconciles and accepts HIT
   expect(sourceResponse.status()).toBe(302)
   expect(sourceResponse.headers().location).toContain('/api/web/v1/reference/sources/')
 
-  await page.getByRole('button', { name: 'Confirm and continue' }).click()
-  await expect(page.getByTestId('run-status')).toHaveText('Succeeded')
+  const session = await request.get('/api/auth/web/me', { headers })
+  const action = await request.post(path + '/actions', {
+    headers: { ...headers, Origin: baseURL!, 'X-CSRF-Token': (await session.json()).csrf_token },
+    data: { contract_version: 1, action_id: projection.snapshot.required_action!.action_id, value: 'confirm' },
+  })
+  expect(action.ok()).toBe(true)
+  expect(runSnapshotSchema.parse(await action.json()).status).toBe('succeeded')
 })
 
 test('unknown route renders a not-found boundary', async ({ page }) => {

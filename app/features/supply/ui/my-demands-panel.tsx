@@ -1,6 +1,6 @@
 'use client'
 
-import { useFormatter, useTranslations } from 'next-intl'
+import { useFormatter, useNow, useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,7 @@ export function MyDemandsPanel({ csrfToken }: { csrfToken: string }) {
   const t = useTranslations('supply')
   const [offset, setOffset] = useState(0)
   const demands = useDemands(offset)
+  const now = useNow({ updateInterval: 60_000 }).getTime()
   if (demands.isPending) return <p role="status">{t('loading')}</p>
   if (demands.isError) return <p role="alert">{t('failed')}</p>
   if (offset === 0 && demands.data.length === 0) return <p role="status">{t('demands.none')}</p>
@@ -30,7 +31,7 @@ export function MyDemandsPanel({ csrfToken }: { csrfToken: string }) {
     <>
       <ul className="flex flex-col gap-4" aria-label={t('demands.title')}>
         {demands.data.slice(0, DEMANDS_PAGE_SIZE).map((demand) => (
-          <DemandCard key={demand.demand_id} demand={demand} csrfToken={csrfToken} />
+          <DemandCard key={demand.demand_id} demand={demand} csrfToken={csrfToken} now={now} />
         ))}
       </ul>
       {offset > 0 || demands.data.length > DEMANDS_PAGE_SIZE ? (
@@ -55,7 +56,7 @@ export function MyDemandsPanel({ csrfToken }: { csrfToken: string }) {
   )
 }
 
-function DemandCard({ demand, csrfToken }: { demand: Demand; csrfToken: string }) {
+function DemandCard({ demand, csrfToken, now }: { demand: Demand; csrfToken: string; now: number }) {
   const t = useTranslations('supply')
   const format = useFormatter()
   const errorText = useErrorText()
@@ -91,14 +92,14 @@ function DemandCard({ demand, csrfToken }: { demand: Demand; csrfToken: string }
       {cancel.isError ? <p role="alert">{errorText(cancel.error)}</p> : null}
       <ul className="mt-3 flex flex-col gap-2">
         {demand.items.map((item) => (
-          <ItemRow key={item.item_id} item={item} csrfToken={csrfToken} />
+          <ItemRow key={item.item_id} item={item} csrfToken={csrfToken} now={now} />
         ))}
       </ul>
     </li>
   )
 }
 
-function ItemRow({ item, csrfToken }: { item: DemandItem; csrfToken: string }) {
+function ItemRow({ item, csrfToken, now }: { item: DemandItem; csrfToken: string; now: number }) {
   const t = useTranslations('supply')
   const errorText = useErrorText()
   const retry = useRetryItem(csrfToken)
@@ -108,7 +109,7 @@ function ItemRow({ item, csrfToken }: { item: DemandItem; csrfToken: string }) {
 
   function retryItem() {
     const deadline = deadlineIso(requestedDate || defaultDeadlineLocal(new Date()))
-    if (!deadline) return
+    if (!deadline || Date.parse(deadline) <= Date.now()) return
     if (!pending.current || Date.parse(pending.current.deadline) <= Date.now()) {
       pending.current = { deadline, idempotencyKey: newIdempotencyKey() }
     }
@@ -160,7 +161,7 @@ function ItemRow({ item, csrfToken }: { item: DemandItem; csrfToken: string }) {
               variant="outline"
               size="xs"
               disabled={
-                retry.isPending || Boolean(requestedDate && Date.parse(requestedDate) <= Date.now())
+                retry.isPending || Boolean(requestedDate && Date.parse(requestedDate) <= now)
               }
               onClick={retryItem}
             >
