@@ -104,6 +104,29 @@ function show(ui: React.ReactNode) {
 }
 
 describe('提需求', () => {
+  it('更换主体清除预查结果，预查错误可见，取消全部读法不能提交', async () => {
+    let count = 0
+    serve({
+      'GET /api/web/v1/supply/options': () => Response.json(options),
+      'POST /api/web/v1/supply/prematch': () =>
+        ++count === 1
+          ? Response.json({ contract: 'supply', items: [{ ref: 'c1', status: 'available' }] })
+          : new Response('{}', { status: 503 }),
+    })
+    show(<NewDemandPanel csrfToken={CSRF} />)
+    const subject = screen.getByLabelText('主体')
+    fireEvent.change(subject, { target: { value: '600519.SH' } })
+    fireEvent.click(screen.getByRole('button', { name: '先看能不能取' }))
+    expect(await screen.findByRole('list', { name: '预切合结果' })).toHaveTextContent('能取')
+    fireEvent.change(subject, { target: { value: '000858.SZ' } })
+    expect(screen.queryByRole('list', { name: '预切合结果' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '先看能不能取' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('原件'))
+    fireEvent.click(screen.getByLabelText('按页文字'))
+    expect(screen.getByText('请至少选择一种读法。')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '提交' })).toBeDisabled()
+  })
   it('按描述提交：带上本人会话的 CSRF、读法、最晚时间与幂等钥匙', async () => {
     serve({
       'GET /api/web/v1/supply/options': () => Response.json(options),
@@ -153,6 +176,49 @@ describe('提需求', () => {
 })
 
 describe('我的需求', () => {
+  it('较旧一页保留失败链接，重试资料已齐时显示实际回执', async () => {
+    const old = {
+      ...demand,
+      items: [
+        {
+          ...item,
+          status: 'timeout',
+          receipt: {
+            materials: [{}],
+            failed_links: [{ url: 'https://example.test/failed', reason: 'gone' }],
+          },
+        },
+      ],
+    }
+    serve({
+      'GET /api/web/v1/supply/demands': ({ url }) =>
+        Response.json(
+          url.includes('offset=25')
+            ? [old]
+            : Array.from({ length: 26 }, (_, i) => ({
+                ...demand,
+                demand_id: String(i),
+                items: [],
+              })),
+        ),
+      'POST /api/web/v1/supply/items/i-1/retry': () =>
+        Response.json({ demand: null, replayed: false, already_ready: ['c1'] }),
+    })
+    show(<MyDemandsPanel csrfToken={CSRF} />)
+    fireEvent.click(await screen.findByRole('button', { name: '下一页' }))
+    expect(await screen.findByRole('list', { name: '采集失败的链接' })).toHaveTextContent(
+      'https://example.test/failed · gone',
+    )
+    expect(screen.queryByRole('button', { name: '取消这张单' })).toBeNull()
+    fireEvent.change(screen.getByLabelText(/重试截止时间/), {
+      target: { value: '2090-12-03T12:00' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '再试一次' }))
+    expect(await screen.findByText('1 项你在 knowbase 已经有了，不必再取。')).toBeInTheDocument()
+    expect(
+      (calls.find((c) => c.url.endsWith('/retry'))?.body as { deadline: string }).deadline,
+    ).toMatch(/^2090-12-03/)
+  })
   it('列出各项的状态与原因，能取消、能再试一次', async () => {
     serve({
       'GET /api/web/v1/supply/demands': () => Response.json([demand]),

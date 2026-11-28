@@ -1,14 +1,14 @@
 'use client'
 
 import { useFormatter, useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import type { Demand, DemandItem } from '@/contracts/supply'
 
-import { useCancelDemand, useDemands, useRetryItem } from '../api/supply'
+import { DEMANDS_PAGE_SIZE, useCancelDemand, useDemands, useRetryItem } from '../api/supply'
 import {
-  canCancel,
+  awaitingReceipt,
   canRetry,
   deadlineIso,
   defaultDeadlineLocal,
@@ -21,16 +21,37 @@ import { useErrorText } from './error-text'
 // 我的需求（SDD 0045 第 2.5 节）：本人名下的全部需求单，能看、取消、再试一次
 export function MyDemandsPanel({ csrfToken }: { csrfToken: string }) {
   const t = useTranslations('supply')
-  const demands = useDemands()
+  const [offset, setOffset] = useState(0)
+  const demands = useDemands(offset)
   if (demands.isPending) return <p role="status">{t('loading')}</p>
   if (demands.isError) return <p role="alert">{t('failed')}</p>
-  if (demands.data.length === 0) return <p role="status">{t('demands.none')}</p>
+  if (offset === 0 && demands.data.length === 0) return <p role="status">{t('demands.none')}</p>
   return (
-    <ul className="flex flex-col gap-4" aria-label={t('demands.title')}>
-      {demands.data.map((demand) => (
-        <DemandCard key={demand.demand_id} demand={demand} csrfToken={csrfToken} />
-      ))}
-    </ul>
+    <>
+      <ul className="flex flex-col gap-4" aria-label={t('demands.title')}>
+        {demands.data.slice(0, DEMANDS_PAGE_SIZE).map((demand) => (
+          <DemandCard key={demand.demand_id} demand={demand} csrfToken={csrfToken} />
+        ))}
+      </ul>
+      {offset > 0 || demands.data.length > DEMANDS_PAGE_SIZE ? (
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            disabled={!offset}
+            onClick={() => setOffset(offset - DEMANDS_PAGE_SIZE)}
+          >
+            {t('demands.previous')}
+          </Button>
+          <Button
+            variant="outline"
+            disabled={demands.data.length <= DEMANDS_PAGE_SIZE}
+            onClick={() => setOffset(offset + DEMANDS_PAGE_SIZE)}
+          >
+            {t('demands.next')}
+          </Button>
+        </div>
+      ) : null}
+    </>
   )
 }
 
@@ -55,7 +76,7 @@ function DemandCard({ demand, csrfToken }: { demand: Demand; csrfToken: string }
           </span>
         ) : null}
         <span className="flex-1" />
-        {canCancel(demand.items.map((i) => i.status)) ? (
+        {demand.items.some(awaitingReceipt) ? (
           <Button
             variant="outline"
             size="sm"
@@ -81,9 +102,25 @@ function ItemRow({ item, csrfToken }: { item: DemandItem; csrfToken: string }) {
   const t = useTranslations('supply')
   const errorText = useErrorText()
   const retry = useRetryItem(csrfToken)
-  const [retryKey, setRetryKey] = useState(newIdempotencyKey)
-  const [retryDeadline] = useState(() => deadlineIso(defaultDeadlineLocal(new Date())) ?? '')
-  const { materials, notTaken } = receiptSummary(item.receipt)
+  const [requestedDate, setRequestedDate] = useState('')
+  const pending = useRef<{ deadline: string; idempotencyKey: string } | null>(null)
+  const { materials, notTaken, failedLinks } = receiptSummary(item.receipt)
+
+  function retryItem() {
+    const deadline = deadlineIso(requestedDate || defaultDeadlineLocal(new Date()))
+    if (!deadline) return
+    if (!pending.current || Date.parse(pending.current.deadline) <= Date.now()) {
+      pending.current = { deadline, idempotencyKey: newIdempotencyKey() }
+    }
+    retry.mutate(
+      { itemId: item.item_id, ...pending.current },
+      {
+        onSuccess: () => {
+          pending.current = null
+        },
+      },
+    )
+  }
   return (
     <li className="flex flex-col gap-1 text-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -106,26 +143,48 @@ function ItemRow({ item, csrfToken }: { item: DemandItem; csrfToken: string }) {
           </span>
         ) : null}
         {canRetry(item.status) ? (
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={retry.isPending}
-            onClick={() =>
-              retry.mutate(
-                {
-                  itemId: item.item_id,
-                  deadline: retryDeadline,
-                  idempotencyKey: retryKey,
-                },
-                { onSuccess: () => setRetryKey(newIdempotencyKey()) },
-              )
-            }
-          >
-            {t('demands.retry')}
-          </Button>
+          <>
+            <label>
+              {t('demands.retryDeadline')}
+              <input
+                type="datetime-local"
+                value={requestedDate}
+                disabled={retry.isPending}
+                onChange={(e) => {
+                  setRequestedDate(e.target.value)
+                  pending.current = null
+                }}
+              />
+            </label>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={
+                retry.isPending || Boolean(requestedDate && Date.parse(requestedDate) <= Date.now())
+              }
+              onClick={retryItem}
+            >
+              {t('demands.retry')}
+            </Button>
+          </>
         ) : null}
       </div>
-      {retry.isSuccess ? <p role="status">{t('demands.retried')}</p> : null}
+      {failedLinks.length ? (
+        <ul aria-label={t('demands.failedLinks')}>
+          {failedLinks.map(({ url, reason }, index) => (
+            <li key={index}>
+              {url} · {t.has(`reason.${reason}`) ? t(`reason.${reason}`) : reason}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {retry.isSuccess ? (
+        <p role="status">
+          {retry.data.demand
+            ? t('demands.retried')
+            : t('new.alreadyReady', { count: retry.data.already_ready.length })}
+        </p>
+      ) : null}
       {retry.isError ? <p role="alert">{errorText(retry.error)}</p> : null}
     </li>
   )

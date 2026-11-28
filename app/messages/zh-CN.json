@@ -106,6 +106,7 @@
     "failed": "没取到，稍后再试。",
     "submitting": "提交中…",
     "readings": {
+      "required": "请至少选择一种读法。",
       "label": "要的读法",
       "original": "原件",
       "text": "正文文字",
@@ -256,6 +257,10 @@
       "retry": "再试一次",
       "materials": "{count} 份资料",
       "notTaken": "还有 {count} 个链接没取",
+      "previous": "上一页",
+      "next": "下一页",
+      "retryDeadline": "重试截止时间（默认从重试起七天）",
+      "failedLinks": "采集失败的链接",
       "retried": "已再试一次，新的一项在列表里。",
       "retryOf": "再试一次"
     },

@@ -23,6 +23,8 @@ import {
 } from '@/contracts/supply'
 import { requestJson } from '@/lib/common/api-client'
 
+import { awaitingReceipt } from '../model/supply'
+
 const BASE = '/api/web/v1/supply'
 const seg = (value: string) => encodeURIComponent(value)
 
@@ -53,7 +55,7 @@ const keys = {
   securities: (q: string) => ['web', 'supply', 'securities', q] as const,
 }
 
-const OPEN = new Set(['accepted', 'fetching'])
+export const DEMANDS_PAGE_SIZE = 25
 
 export function useOptions() {
   return useQuery({
@@ -74,12 +76,13 @@ export function useSecurities(q: string) {
 }
 
 // 我的需求：还有没办完的，每 10 秒看一次
-export function useDemands() {
+export function useDemands(offset: number) {
   return useQuery({
-    queryKey: keys.demands,
-    queryFn: () => read(demandsSchema, `${BASE}/demands`),
+    queryKey: [...keys.demands, offset],
+    queryFn: () =>
+      read(demandsSchema, `${BASE}/demands?limit=${DEMANDS_PAGE_SIZE + 1}&offset=${offset}`),
     refetchInterval: (query) =>
-      query.state.data?.some((d) => d.items.some((i) => OPEN.has(i.status))) ? 10_000 : false,
+      query.state.data?.some((d) => d.items.some(awaitingReceipt)) ? 10_000 : false,
   })
 }
 

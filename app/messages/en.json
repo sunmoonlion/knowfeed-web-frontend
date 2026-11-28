@@ -106,6 +106,7 @@
     "failed": "Could not load. Try again later.",
     "submitting": "Submitting…",
     "readings": {
+      "required": "Select at least one reading.",
       "label": "Readings wanted",
       "original": "Original file",
       "text": "Body text",
@@ -256,6 +257,10 @@
       "retry": "Try again",
       "materials": "{count} materials",
       "notTaken": "{count} links not fetched",
+      "previous": "Previous",
+      "next": "Next",
+      "retryDeadline": "Retry deadline (defaults to seven days from retry)",
+      "failedLinks": "Links that failed",
       "retried": "Tried again; the new item is in the list.",
       "retryOf": "Retry"
     },

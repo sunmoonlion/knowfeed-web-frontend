@@ -116,6 +116,19 @@ function PrematchList({ result }: { result: Prematch }) {
   )
 }
 
+function PrematchFeedback({
+  query,
+  items,
+}: {
+  query: ReturnType<typeof usePrematch>
+  items: Record<string, unknown>[]
+}) {
+  const errorText = useErrorText()
+  if (JSON.stringify(query.variables) !== JSON.stringify(items)) return null
+  if (query.isError) return <p role="alert">{errorText(query.error)}</p>
+  return query.data ? <PrematchList result={query.data} /> : null
+}
+
 function useSubmission(csrfToken: string) {
   const submit = useSubmitDemand(csrfToken)
   const [key, setKey] = useState(newIdempotencyKey)
@@ -177,6 +190,12 @@ function DescriptionForm({ csrfToken }: { csrfToken: string }) {
       note,
       idempotencyKey: submission.key,
     })
+
+  const previewItems = body().items.map((item, n) => ({
+    ref: `c${n + 1}`,
+    key: item.key,
+    readings,
+  }))
 
   return (
     <form
@@ -256,20 +275,21 @@ function DescriptionForm({ csrfToken }: { csrfToken: string }) {
         <Button
           type="button"
           variant="outline"
-          disabled={!subjects.length || prematch.isPending}
-          onClick={() =>
-            prematch.mutate(
-              body().items.map((item, n) => ({ ref: `c${n + 1}`, key: item.key, readings })),
-            )
-          }
+          disabled={!subjects.length || bad.length > 0 || !readings.length || prematch.isPending}
+          onClick={() => prematch.mutate(previewItems)}
         >
           {t('check')}
         </Button>
-        <Button type="submit" disabled={submission.submit.isPending || !subjects.length}>
+        <Button
+          type="submit"
+          disabled={
+            submission.submit.isPending || bad.length > 0 || !readings.length || !subjects.length
+          }
+        >
           {t('submit')}
         </Button>
       </div>
-      {prematch.data ? <PrematchList result={prematch.data} /> : null}
+      {!bad.length && <PrematchFeedback query={prematch} items={previewItems} />}
       <Result submission={submission} />
     </form>
   )
@@ -288,6 +308,8 @@ function UrlForm({ csrfToken }: { csrfToken: string }) {
   const [deadline, setDeadline] = useState(() => defaultDeadlineLocal(new Date()))
   const [note, setNote] = useState('')
   const { urls, bad } = parseUrls(urlText)
+
+  const previewItems = urls.map((url, n) => ({ ref: `c${n + 1}`, url, readings }))
 
   return (
     <form
@@ -348,18 +370,25 @@ function UrlForm({ csrfToken }: { csrfToken: string }) {
         <Button
           type="button"
           variant="outline"
-          disabled={!urls.length || prematch.isPending}
-          onClick={() =>
-            prematch.mutate(urls.map((url, n) => ({ ref: `c${n + 1}`, url, readings })))
-          }
+          disabled={!urls.length || bad.length > 0 || !readings.length || prematch.isPending}
+          onClick={() => prematch.mutate(previewItems)}
         >
           {t('check')}
         </Button>
-        <Button type="submit" disabled={submission.submit.isPending || !urls.length || !publicPage}>
+        <Button
+          type="submit"
+          disabled={
+            submission.submit.isPending ||
+            bad.length > 0 ||
+            !readings.length ||
+            !urls.length ||
+            !publicPage
+          }
+        >
           {t('submit')}
         </Button>
       </div>
-      {prematch.data ? <PrematchList result={prematch.data} /> : null}
+      {!bad.length && <PrematchFeedback query={prematch} items={previewItems} />}
       <Result submission={submission} />
     </form>
   )
