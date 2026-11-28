@@ -92,7 +92,10 @@ export function CandidatePicker({ search, csrfToken }: { search: Search; csrfTok
               onChange={(e) => setDeadline(e.target.value)}
             />
           </label>
-          <Button type="submit" disabled={pick.isPending || chosen.length === 0}>
+          <Button
+            type="submit"
+            disabled={pick.isPending || chosen.length === 0 || !readings.length}
+          >
             {t('topic.pick')}
           </Button>
           {pick.isSuccess ? (

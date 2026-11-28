@@ -1,6 +1,6 @@
 // 提需求表单的规矩（SDD 0045 第 2.2 节），与界面分开，单测直接测。
 
-import type { DemandInput, Reading } from '@/contracts/supply'
+import type { DemandInput, DemandItem, Reading } from '@/contracts/supply'
 
 export const READINGS: Reading[] = ['original', 'text', 'pages', 'table']
 const SECURITY = /^\d{6}\.(SH|SZ|BJ)$/
@@ -110,20 +110,32 @@ export function urlDemand(input: {
   }
 }
 
-const OPEN = new Set(['accepted', 'fetching', 'timeout'])
+export function awaitingReceipt(item: Pick<DemandItem, 'status' | 'receipt'>): boolean {
+  return (
+    item.status === 'accepted' ||
+    item.status === 'fetching' ||
+    (item.status === 'timeout' && Object.keys(item.receipt).length === 0)
+  )
+}
 const RETRYABLE = new Set(['failed', 'timeout', 'unsatisfiable'])
 
-export const canCancel = (statuses: string[]) => statuses.some((s) => OPEN.has(s))
 export const canRetry = (status: string) => RETRYABLE.has(status)
 
 // 回执里写了几份资料、还有几个链接没取
 export function receiptSummary(receipt: Record<string, unknown>): {
   materials: number
   notTaken: number
+  failedLinks: { url: string; reason: string }[]
 } {
   const materials = Array.isArray(receipt.materials) ? receipt.materials.length : 0
   const notTaken = typeof receipt.not_taken === 'number' ? receipt.not_taken : 0
-  return { materials, notTaken }
+  const failedLinks = Array.isArray(receipt.failed_links)
+    ? receipt.failed_links.filter(
+        (link): link is { url: string; reason: string } =>
+          link && typeof link.url === 'string' && typeof link.reason === 'string',
+      )
+    : []
+  return { materials, notTaken, failedLinks }
 }
 
 // 描述写成一行：主体 · 类型 · 期间

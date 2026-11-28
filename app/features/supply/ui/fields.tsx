@@ -41,6 +41,7 @@ export function ReadingsField({
           </label>
         ))}
       </div>
+      {value.length === 0 ? <p role="alert">{t('required')}</p> : null}
     </fieldset>
   )
 }
