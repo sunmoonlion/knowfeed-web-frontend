@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  awaitingReceipt,
-  canRetry,
   deadlineIso,
   describeDemand,
   keyText,
@@ -66,15 +64,9 @@ describe('提需求表单的规矩', () => {
     })
   })
 
-  it('最晚时间、取消、再试一次、回执', () => {
+  it('最晚时间与回执', () => {
     expect(deadlineIso('')).toBeNull()
     expect(deadlineIso('2026-11-05T08:00')).toMatch(/^2026-11-0[45]T/)
-    expect(awaitingReceipt({ status: 'fetching', receipt: {} })).toBe(true)
-    expect(awaitingReceipt({ status: 'timeout', receipt: {} })).toBe(true)
-    expect(awaitingReceipt({ status: 'timeout', receipt: { materials: ['late'] } })).toBe(false)
-    expect(awaitingReceipt({ status: 'cancelled', receipt: {} })).toBe(false)
-    expect(['failed', 'timeout', 'unsatisfiable'].every(canRetry)).toBe(true)
-    expect(canRetry('cancelled')).toBe(false)
     expect(receiptSummary({ materials: [{}, {}], not_taken: 3 })).toEqual({
       materials: 2,
       notTaken: 3,

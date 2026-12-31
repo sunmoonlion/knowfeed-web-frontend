@@ -1,6 +1,6 @@
 // 提需求表单的规矩（SDD 0045 第 2.2 节），与界面分开，单测直接测。
 
-import type { DemandInput, DemandItem, Reading } from '@/contracts/supply'
+import type { DemandInput, Reading } from '@/contracts/supply'
 
 export const READINGS: Reading[] = ['original', 'text', 'pages', 'table']
 const SECURITY = /^\d{6}\.(SH|SZ|BJ)$/
@@ -109,17 +109,6 @@ export function urlDemand(input: {
     idempotency_key: input.idempotencyKey,
   }
 }
-
-export function awaitingReceipt(item: Pick<DemandItem, 'status' | 'receipt'>): boolean {
-  return (
-    item.status === 'accepted' ||
-    item.status === 'fetching' ||
-    (item.status === 'timeout' && Object.keys(item.receipt).length === 0)
-  )
-}
-const RETRYABLE = new Set(['failed', 'timeout', 'unsatisfiable'])
-
-export const canRetry = (status: string) => RETRYABLE.has(status)
 
 // 回执里写了几份资料、还有几个链接没取
 export function receiptSummary(receipt: Record<string, unknown>): {

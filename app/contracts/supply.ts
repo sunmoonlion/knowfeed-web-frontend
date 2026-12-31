@@ -38,6 +38,8 @@ export const itemSchema = z
     reason: z.string().nullable(),
     receipt: z.record(z.string(), z.unknown()),
     retry_of: z.string().nullable(),
+    awaiting: z.boolean(),
+    retryable: z.boolean(),
     updated_at: when,
   })
   .loose()

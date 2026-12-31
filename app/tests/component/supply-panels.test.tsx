@@ -42,6 +42,8 @@ const item = {
   reason: null,
   receipt: {},
   retry_of: null,
+  retryable: false,
+  awaiting: true,
   updated_at: '2026-10-29T12:00:00Z',
 }
 const demand = {
@@ -62,6 +64,8 @@ const demand = {
       url: 'https://www.stats.gov.cn/a.html',
       status: 'unsatisfiable',
       reason: 'site_review_expired',
+      retryable: true,
+      awaiting: false,
     },
   ],
 }
@@ -183,6 +187,8 @@ describe('我的需求', () => {
         {
           ...item,
           status: 'timeout',
+          retryable: true,
+          awaiting: false,
           receipt: {
             materials: [{}],
             failed_links: [{ url: 'https://example.test/failed', reason: 'gone' }],
@@ -218,6 +224,23 @@ describe('我的需求', () => {
     expect(
       (calls.find((c) => c.url.endsWith('/retry'))?.body as { deadline: string }).deadline,
     ).toMatch(/^2090-12-03/)
+  })
+  it('结果待核时只能查原项，不能重提', async () => {
+    serve({
+      'GET /api/web/v1/supply/demands': () =>
+        Response.json([
+          {
+            ...demand,
+            status: 'failed',
+            items: [{ ...item, status: 'failed', reason: 'original_unknown', awaiting: false }],
+          },
+        ]),
+    })
+    show(<MyDemandsPanel csrfToken={CSRF} />)
+    await screen.findByText('做估值用')
+    expect(screen.queryByRole('button', { name: '再试一次' })).toBeNull()
+    expect(screen.getByText('交接结果待核，请查原单。')).toBeVisible()
+    expect(calls.map((c) => c.method)).toEqual(['GET'])
   })
   it('列出各项的状态与原因，能取消、能再试一次', async () => {
     serve({

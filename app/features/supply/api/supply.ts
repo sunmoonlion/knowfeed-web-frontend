@@ -23,8 +23,6 @@ import {
 } from '@/contracts/supply'
 import { requestJson } from '@/lib/common/api-client'
 
-import { awaitingReceipt } from '../model/supply'
-
 const BASE = '/api/web/v1/supply'
 const seg = (value: string) => encodeURIComponent(value)
 
@@ -82,7 +80,7 @@ export function useDemands(offset: number) {
     queryFn: () =>
       read(demandsSchema, `${BASE}/demands?limit=${DEMANDS_PAGE_SIZE + 1}&offset=${offset}`),
     refetchInterval: (query) =>
-      query.state.data?.some((d) => d.items.some(awaitingReceipt)) ? 10_000 : false,
+      query.state.data?.some((d) => d.items.some((i) => i.awaiting)) ? 10_000 : false,
   })
 }
 

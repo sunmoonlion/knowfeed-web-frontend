@@ -8,8 +8,6 @@ import type { Demand, DemandItem } from '@/contracts/supply'
 
 import { DEMANDS_PAGE_SIZE, useCancelDemand, useDemands, useRetryItem } from '../api/supply'
 import {
-  awaitingReceipt,
-  canRetry,
   deadlineIso,
   defaultDeadlineLocal,
   keyText,
@@ -56,7 +54,15 @@ export function MyDemandsPanel({ csrfToken }: { csrfToken: string }) {
   )
 }
 
-function DemandCard({ demand, csrfToken, now }: { demand: Demand; csrfToken: string; now: number }) {
+function DemandCard({
+  demand,
+  csrfToken,
+  now,
+}: {
+  demand: Demand
+  csrfToken: string
+  now: number
+}) {
   const t = useTranslations('supply')
   const format = useFormatter()
   const errorText = useErrorText()
@@ -77,7 +83,7 @@ function DemandCard({ demand, csrfToken, now }: { demand: Demand; csrfToken: str
           </span>
         ) : null}
         <span className="flex-1" />
-        {demand.items.some(awaitingReceipt) ? (
+        {demand.items.some((i) => i.awaiting) ? (
           <Button
             variant="outline"
             size="sm"
@@ -143,7 +149,7 @@ function ItemRow({ item, csrfToken, now }: { item: DemandItem; csrfToken: string
             {t('demands.notTaken', { count: notTaken })}
           </span>
         ) : null}
-        {canRetry(item.status) ? (
+        {item.retryable ? (
           <>
             <label>
               {t('demands.retryDeadline')}
