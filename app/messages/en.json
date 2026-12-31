@@ -166,6 +166,7 @@
       "original_review": "Delivery is on hold for review.",
       "original_changed": "The original changed. Check its source.",
       "provider_outcome_unknown": "The provider outcome is unconfirmed. Check this order.",
+      "source_return": "Returned to the source. Original handoff under review.",
       "readings_incomplete": "Original received. Some readings are still pending.",
       "cancelled": "Cancelled",
       "conditions_unmet": "The supply conditions are not met",

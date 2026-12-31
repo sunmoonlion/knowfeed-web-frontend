@@ -166,6 +166,7 @@
       "original_review": "交接待复核，已暂停。",
       "original_changed": "原件有变化，请核对来源。",
       "provider_outcome_unknown": "渠道结果待核，请查原单。",
+      "source_return": "已退回来源，等待核对原交接",
       "readings_incomplete": "原件已收，部分读法尚未就绪",
       "cancelled": "已取消",
       "conditions_unmet": "当前供给条件不满足",
