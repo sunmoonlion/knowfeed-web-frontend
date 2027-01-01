@@ -117,7 +117,10 @@
       "disclosure": "公告",
       "policy": "政策法规",
       "statistics": "统计数据",
-      "other": "其他"
+      "other": "其他",
+      "research": "研报",
+      "briefing": "简报",
+      "news": "资讯"
     },
     "docType": {
       "annual_report": "年报",
@@ -143,7 +146,26 @@
       "census": "普查",
       "webpage": "网页",
       "other_text": "其他文本",
-      "other_table": "其他表格"
+      "other_table": "其他表格",
+      "brief": "简报",
+      "financial_news": "财经资讯",
+      "negative_news": "负面资讯",
+      "recommended_news": "推荐资讯",
+      "research_commodity": "商品期货",
+      "research_company": "公司研究",
+      "research_derivatives": "衍生品",
+      "research_esg": "ESG研究",
+      "research_fixed_income": "固定收益",
+      "research_fund": "基金研究",
+      "research_fx": "外汇市场",
+      "research_industry": "行业研究",
+      "research_macro": "宏观研究",
+      "research_market": "市场综述",
+      "research_morning": "晨会纪要",
+      "research_other": "其他报告",
+      "research_quant": "金融工程",
+      "research_reits": "REITs研究",
+      "research_strategy": "策略研究"
     },
     "status": {
       "accepted": "已受理",
@@ -156,7 +178,7 @@
       "timeout": "超时"
     },
     "reason": {
-      "no_channel": "这类数据我们还取不到",
+      "no_channel": "没有匹配的渠道",
       "channel_has_none": "渠道里没有这一份",
       "channel_disabled": "渠道停用了",
       "site_pending": "这个网站还在审核，审过就取",
@@ -332,7 +354,6 @@
       "quota_subscriptions": "订阅条数到上限了。",
       "no_watch_channel": "现在没有渠道能按这个订阅去看新的。",
       "subject_unsupported": "主体编号认不出。",
-      "subject_type_mismatch": "机构编号只配政策法规、统计数据。",
       "url_invalid": "网址不对。",
       "ends_on_invalid": "截止日要在一年以内、晚于今天。",
       "item_not_retryable": "只有失败、超时、无法满足的能再试。",
@@ -344,7 +365,9 @@
       "submission_in_progress": "同一次提交还在办，稍等再看。",
       "quota_search_rate": "一小时内找得太多了，稍后再找。",
       "quota_open_searches": "正在找的太多了，等出了结果再找。",
-      "subscription_changed": "订阅刚被改过，刷新后再续。"
-    }
+      "subscription_changed": "订阅刚被改过，刷新后再续。",
+      "doc_type_unknown": "资料类型不在当前词表中。"
+    },
+    "selectType": "请选择资料类型"
   }
 }

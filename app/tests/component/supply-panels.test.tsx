@@ -14,11 +14,16 @@ vi.mock('@/i18n/navigation', () => ({
 
 const CSRF = 'csrf-token-0123456789-0123456789-abcd'
 const options = {
-  doc_types: { annual_report: 'disclosure', interim_announcement: 'disclosure', law: 'policy' },
+  doc_types: {
+    annual_report: 'disclosure',
+    interim_announcement: 'disclosure',
+    law: 'policy',
+    research_macro: 'research',
+    issuer_note: 'archives',
+  },
   periodic: ['annual_report'],
   topics: [],
   editions: ['full'],
-  org_doc_types: ['law'],
   max_linked: 20,
   max_targets: 50,
   max_urls: 20,
@@ -108,6 +113,40 @@ function show(ui: React.ReactNode) {
 }
 
 describe('提需求', () => {
+  it('词表显示全部类型，能否供给看对应主体和类型的预查', async () => {
+    serve({
+      'GET /api/web/v1/supply/options': () => Response.json(options),
+      'POST /api/web/v1/supply/prematch': () =>
+        Response.json({
+          contract: 'supply',
+          items: [{ ref: 'c1', status: 'unavailable', reason: 'no_channel' }],
+        }),
+    })
+    show(<NewDemandPanel csrfToken={CSRF} />)
+    expect(await screen.findByRole('option', { name: '宏观研究' })).toHaveValue('research_macro')
+    expect(screen.getByRole('option', { name: 'issuer_note' })).toHaveValue('issuer_note')
+    fireEvent.change(screen.getByLabelText('主体'), { target: { value: 'org:kb-stats' } })
+    fireEvent.change(screen.getByLabelText('类型'), { target: { value: 'research_macro' } })
+    fireEvent.click(screen.getByRole('button', { name: '先看能不能取' }))
+    expect(await screen.findByRole('list', { name: '预切合结果' })).toHaveTextContent(
+      '没有匹配的渠道',
+    )
+    expect(calls.filter((c) => c.method === 'POST')).toMatchObject([
+      {
+        url: '/api/web/v1/supply/prematch',
+        body: { items: [{ key: { subject: 'org:kb-stats', doc_type: 'research_macro' } }] },
+      },
+    ])
+  })
+  it('词表未取得时不沿用默认类型预查或提交', async () => {
+    serve({ 'GET /api/web/v1/supply/options': () => new Response('{}', { status: 503 }) })
+    show(<NewDemandPanel csrfToken={CSRF} />)
+    fireEvent.change(screen.getByLabelText('主体'), { target: { value: '600519.SH' } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('没取到')
+    expect(screen.getByRole('button', { name: '先看能不能取' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '提交' })).toBeDisabled()
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+  })
   it('更换主体清除预查结果，预查错误可见，取消全部读法不能提交', async () => {
     let count = 0
     serve({
@@ -118,6 +157,7 @@ describe('提需求', () => {
           : new Response('{}', { status: 503 }),
     })
     show(<NewDemandPanel csrfToken={CSRF} />)
+    await screen.findByRole('option', { name: '年报' })
     const subject = screen.getByLabelText('主体')
     fireEvent.change(subject, { target: { value: '600519.SH' } })
     fireEvent.click(screen.getByRole('button', { name: '先看能不能取' }))
@@ -138,6 +178,7 @@ describe('提需求', () => {
         Response.json({ demand, replayed: false, already_ready: ['c3'] }, { status: 201 }),
     })
     show(<NewDemandPanel csrfToken={CSRF} />)
+    await screen.findByRole('option', { name: '年报' })
     fireEvent.change(screen.getByLabelText('主体'), { target: { value: '600519.SH' } })
     fireEvent.click(screen.getByRole('button', { name: '提交' }))
     await screen.findByText('已提交，进度在「我的需求」看。')
@@ -300,6 +341,9 @@ describe('订阅', () => {
     show(<SubscriptionsPanel csrfToken={CSRF} />)
     expect(await screen.findByText('快到期了，要续就续订。')).toBeInTheDocument()
     const form = screen.getByRole('form', { name: '建订阅' })
+    expect(await within(form).findByRole('option', { name: '宏观研究' })).toHaveValue(
+      'research_macro',
+    )
     fireEvent.change(within(form).getByLabelText('主体'), { target: { value: '600519.SH' } })
     fireEvent.change(within(form).getByLabelText('用途'), { target: { value: '跟踪公告' } })
     fireEvent.click(within(form).getByRole('button', { name: '建订阅' }))

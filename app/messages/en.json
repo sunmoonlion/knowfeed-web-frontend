@@ -117,7 +117,10 @@
       "disclosure": "Disclosures",
       "policy": "Laws and policies",
       "statistics": "Statistics",
-      "other": "Other"
+      "other": "Other",
+      "research": "Research",
+      "briefing": "Briefings",
+      "news": "News"
     },
     "docType": {
       "annual_report": "Annual report",
@@ -143,7 +146,26 @@
       "census": "Census",
       "webpage": "Web page",
       "other_text": "Other text",
-      "other_table": "Other table"
+      "other_table": "Other table",
+      "brief": "Briefing",
+      "financial_news": "Financial news",
+      "negative_news": "Negative news",
+      "recommended_news": "Recommended news",
+      "research_commodity": "Commodities and futures",
+      "research_company": "Company research",
+      "research_derivatives": "Derivatives",
+      "research_esg": "ESG research",
+      "research_fixed_income": "Fixed income",
+      "research_fund": "Fund research",
+      "research_fx": "Foreign exchange",
+      "research_industry": "Industry research",
+      "research_macro": "Macroeconomic research",
+      "research_market": "Market overview",
+      "research_morning": "Morning meeting notes",
+      "research_other": "Other research",
+      "research_quant": "Financial engineering",
+      "research_reits": "REIT research",
+      "research_strategy": "Strategy research"
     },
     "status": {
       "accepted": "Accepted",
@@ -156,7 +178,7 @@
       "timeout": "Timed out"
     },
     "reason": {
-      "no_channel": "We cannot collect this kind of data yet",
+      "no_channel": "No matching channel",
       "channel_has_none": "The channel does not have this one",
       "channel_disabled": "The channel was disabled",
       "site_pending": "The site is under review; we fetch once it passes",
@@ -332,7 +354,6 @@
       "quota_subscriptions": "You have reached the subscription limit.",
       "no_watch_channel": "No channel can watch this subscription for new items.",
       "subject_unsupported": "Unrecognized subject code.",
-      "subject_type_mismatch": "Organization codes go with laws, policies and statistics only.",
       "url_invalid": "Invalid URL.",
       "ends_on_invalid": "The end date must be after today and within a year.",
       "item_not_retryable": "Only failed, timed out or unmet items can be retried.",
@@ -344,7 +365,9 @@
       "submission_in_progress": "The same submission is still being processed; check back shortly.",
       "quota_search_rate": "Too many searches in the last hour. Try later.",
       "quota_open_searches": "Too many searches running. Wait for results first.",
-      "subscription_changed": "The subscription just changed; refresh and renew again."
-    }
+      "subscription_changed": "The subscription just changed; refresh and renew again.",
+      "doc_type_unknown": "This document type is not in the current vocabulary."
+    },
+    "selectType": "Select a document type"
   }
 }

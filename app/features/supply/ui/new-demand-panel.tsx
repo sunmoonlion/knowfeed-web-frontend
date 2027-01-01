@@ -27,7 +27,7 @@ import {
 } from '../model/supply'
 import { CandidatePicker } from './candidates'
 import { useErrorText } from './error-text'
-import { DocTypeSelect, fieldClass, inputClass, ReadingsField } from './fields'
+import { useDocType, DocTypeSelect, fieldClass, inputClass, ReadingsField } from './fields'
 
 type Tab = 'description' | 'url' | 'topic'
 const TABS: Tab[] = ['description', 'url', 'topic']
@@ -166,13 +166,13 @@ function Result({ submission }: { submission: ReturnType<typeof useSubmission> }
 
 function DescriptionForm({ csrfToken }: { csrfToken: string }) {
   const t = useTranslations('supply.new')
-  const options = useOptions()
   const submission = useSubmission(csrfToken)
   const prematch = usePrematch(csrfToken)
   const [subjectText, setSubjectText] = useState('')
   const [lookup, setLookup] = useState('')
   const securities = useSecurities(lookup)
-  const [docType, setDocType] = useState('annual_report')
+  const field = useDocType('annual_report', useOptions())
+  const docType = field.value
   const [periodStart, setPeriodStart] = useState('')
   const [periodEnd, setPeriodEnd] = useState('')
   const [readings, setReadings] = useState<Reading[]>(['original', 'pages'])
@@ -202,7 +202,7 @@ function DescriptionForm({ csrfToken }: { csrfToken: string }) {
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!subjects.length || bad.length || !readings.length) return
+        if (!docType || !subjects.length || bad.length || !readings.length) return
         submission.send(body())
       }}
     >
@@ -242,12 +242,7 @@ function DescriptionForm({ csrfToken }: { csrfToken: string }) {
       {bad.length ? <p role="alert">{t('badSubjects', { list: bad.join(', ') })}</p> : null}
       <label className={fieldClass} htmlFor="supply-doc-type">
         {t('docType')}
-        <DocTypeSelect
-          id="supply-doc-type"
-          options={options.data}
-          value={docType}
-          onChange={setDocType}
-        />
+        <DocTypeSelect id="supply-doc-type" {...field} />
       </label>
       <div className="flex flex-wrap gap-3">
         <label className={fieldClass}>
@@ -275,7 +270,9 @@ function DescriptionForm({ csrfToken }: { csrfToken: string }) {
         <Button
           type="button"
           variant="outline"
-          disabled={!subjects.length || bad.length > 0 || !readings.length || prematch.isPending}
+          disabled={
+            !docType || !subjects.length || bad.length > 0 || !readings.length || prematch.isPending
+          }
           onClick={() => prematch.mutate(previewItems)}
         >
           {t('check')}
@@ -283,7 +280,11 @@ function DescriptionForm({ csrfToken }: { csrfToken: string }) {
         <Button
           type="submit"
           disabled={
-            submission.submit.isPending || bad.length > 0 || !readings.length || !subjects.length
+            !docType ||
+            submission.submit.isPending ||
+            bad.length > 0 ||
+            !readings.length ||
+            !subjects.length
           }
         >
           {t('submit')}

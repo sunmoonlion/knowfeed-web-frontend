@@ -18,7 +18,7 @@ import {
 import { addDays, newIdempotencyKey, parseSubjects, parseUrls } from '../model/supply'
 import { CandidatePicker } from './candidates'
 import { useErrorText } from './error-text'
-import { DocTypeSelect, fieldClass, inputClass, ReadingsField } from './fields'
+import { useDocType, DocTypeSelect, fieldClass, inputClass, ReadingsField } from './fields'
 
 const EVERY = [6, 24, 168] as const
 
@@ -45,11 +45,11 @@ export function SubscriptionsPanel({ csrfToken }: { csrfToken: string }) {
 function CreateForm({ csrfToken }: { csrfToken: string }) {
   const t = useTranslations('supply')
   const errorText = useErrorText()
-  const options = useOptions()
   const subscribe = useSubscribe(csrfToken)
   const [by, setBy] = useState<SubscriptionInput['by']>('description')
   const [subjectText, setSubjectText] = useState('')
-  const [docType, setDocType] = useState('interim_announcement')
+  const options = useOptions()
+  const field = useDocType('interim_announcement', options)
   const [urlText, setUrlText] = useState('')
   const [topic, setTopic] = useState('')
   const [readings, setReadings] = useState<Reading[]>(['original'])
@@ -68,11 +68,12 @@ function CreateForm({ csrfToken }: { csrfToken: string }) {
       aria-label={t('subscriptions.create')}
       onSubmit={(e) => {
         e.preventDefault()
+        if (by === 'description' && !field.value) return
         subscribe.mutate(
           {
             by,
             subjects: by === 'description' ? subjects : [],
-            doc_types: by === 'description' ? [docType] : [],
+            doc_types: by === 'description' ? [field.value] : [],
             urls: by === 'url' ? urls : [],
             topic: by === 'topic' ? topic.trim() : null,
             readings,
@@ -113,12 +114,7 @@ function CreateForm({ csrfToken }: { csrfToken: string }) {
           </label>
           <label className={fieldClass} htmlFor="subscription-doc-type">
             {t('new.docType')}
-            <DocTypeSelect
-              id="subscription-doc-type"
-              options={options.data}
-              value={docType}
-              onChange={setDocType}
-            />
+            <DocTypeSelect id="subscription-doc-type" {...field} />
           </label>
         </>
       ) : null}
@@ -199,7 +195,10 @@ function CreateForm({ csrfToken }: { csrfToken: string }) {
         />
         {t('subscriptions.skipBacklog')}
       </label>
-      <Button type="submit" disabled={subscribe.isPending || !purpose.trim()}>
+      <Button
+        type="submit"
+        disabled={subscribe.isPending || !purpose.trim() || (by === 'description' && !field.value)}
+      >
         {t('subscriptions.create')}
       </Button>
       {subscribe.isError ? <p role="alert">{errorText(subscribe.error)}</p> : null}

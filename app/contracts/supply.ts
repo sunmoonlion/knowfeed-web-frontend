@@ -10,7 +10,6 @@ export const optionsSchema = z
     periodic: z.array(z.string()),
     topics: z.array(z.string()),
     editions: z.array(z.string()),
-    org_doc_types: z.array(z.string()),
     max_linked: z.number().int(),
     max_targets: z.number().int(),
     max_urls: z.number().int(),
